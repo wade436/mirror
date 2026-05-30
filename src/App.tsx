@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect, useCallback } from "react";
+import { Analytics } from "@vercel/analytics/react";
 
 function App() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -306,10 +307,37 @@ function App() {
     <div className="h-screen w-screen flex flex-col items-center bg-[#0a0a0a] bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(232,67,45,0.06)_0%,transparent_70%)] py-8 px-6 overflow-hidden">
       {/* hidden elements — decoders only */}
       <canvas ref={canvasRef} width={1280} height={720} className="hidden" />
-      <video ref={webcamRef} autoPlay playsInline muted style={{ position: "fixed", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
-      <video ref={videoRef} autoPlay playsInline muted style={{ position: "fixed", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
+      <video
+        ref={webcamRef}
+        autoPlay
+        playsInline
+        muted
+        style={{
+          position: "fixed",
+          width: 1,
+          height: 1,
+          opacity: 0,
+          pointerEvents: "none",
+        }}
+      />
+      <video
+        ref={videoRef}
+        autoPlay
+        playsInline
+        muted
+        style={{
+          position: "fixed",
+          width: 1,
+          height: 1,
+          opacity: 0,
+          pointerEvents: "none",
+        }}
+      />
 
-      <div className="w-full max-w-6xl flex flex-col gap-6 flex-1" style={{ height: "calc(100vh - 4rem)" }}>
+      <div
+        className="w-full max-w-6xl flex flex-col gap-6 flex-1"
+        style={{ height: "calc(100vh - 4rem)" }}
+      >
         {/* header */}
         <div className="flex items-center justify-between">
           <div
@@ -378,6 +406,7 @@ function App() {
             : "Recording in progress — switch tabs freely"}
         </p>
       </div>
+      <Analytics />
     </div>
   );
 }
