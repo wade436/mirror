@@ -13,8 +13,8 @@ function App() {
   const webcamStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
   const isDrawingRef = useRef(false);
-  const pipXRef = useRef(0);
-  const pipYRef = useRef(0);
+  const pipXRef = useRef(1280 - 150 - 20);
+  const pipYRef = useRef(720 - 150 - 20);
   const pipSizeRef = useRef(150);
   const isDraggingRef = useRef(false);
   const dragStartXRef = useRef(0);
@@ -185,17 +185,6 @@ function App() {
       });
       screenStreamRef.current = screenStream;
       if (videoRef.current) videoRef.current.srcObject = screenStream;
-
-      const track = screenStream.getVideoTracks()[0];
-      const settings = track.getSettings();
-      const canvas = canvasRef.current;
-      if (canvas && settings.width && settings.height) {
-        canvas.width = settings.width;
-        canvas.height = settings.height;
-        pipSizeRef.current = Math.max(100, Math.round(canvas.width * 0.1));
-        pipXRef.current = canvas.width - pipSizeRef.current - 20;
-        pipYRef.current = canvas.height - pipSizeRef.current - 20;
-      }
     } catch (e) {
       console.error("Screen error:", e);
       webcamStreamRef.current?.getTracks().forEach((t) => t.stop());
@@ -220,31 +209,37 @@ function App() {
     document.addEventListener("visibilitychange", handleVisibilityChange);
     startLoop();
 
-    if (document.pictureInPictureEnabled && webcamStreamRef.current) {
-      const pipVideo = document.createElement("video");
-      pipVideo.srcObject = webcamStreamRef.current;
-      pipVideo.muted = true;
-      pipVideo.playsInline = true;
-      pipVideo.style.position = "fixed";
-      pipVideo.style.top = "0";
-      pipVideo.style.left = "0";
-      pipVideo.style.width = "1px";
-      pipVideo.style.height = "1px";
-      pipVideo.style.pointerEvents = "none";
-      pipVideoRef.current = pipVideo;
-      document.body.appendChild(pipVideo);
-      pipVideo.play().then(() => {
-        return pipVideo.requestPictureInPicture();
-      }).catch((err) => {
-        console.error("PiP failed:", err.name, err.message);
-        pipVideo.remove();
-        pipVideoRef.current = null;
-      });
-    }
-
     const canvas = canvasRef.current;
     if (!canvas) return;
     const canvasStream = canvas.captureStream(30);
+
+    if (document.pictureInPictureEnabled && webcamStreamRef.current) {
+      const videoTrack = webcamStreamRef.current.getVideoTracks()[0]?.clone();
+      if (videoTrack) {
+        const pipStream = new MediaStream([videoTrack]);
+        const pipVideo = document.createElement("video");
+        pipVideo.srcObject = pipStream;
+        pipVideo.muted = true;
+        pipVideo.playsInline = true;
+        pipVideo.style.position = "fixed";
+        pipVideo.style.top = "0";
+        pipVideo.style.left = "0";
+        pipVideo.style.width = "1px";
+        pipVideo.style.height = "1px";
+        pipVideo.style.pointerEvents = "none";
+        pipVideoRef.current = pipVideo;
+        document.body.appendChild(pipVideo);
+        pipVideo.play().then(() => {
+          pipVideo.requestPictureInPicture().catch(() => {
+            pipVideo.remove();
+            pipVideoRef.current = null;
+          });
+        }).catch(() => {
+          pipVideo.remove();
+          pipVideoRef.current = null;
+        });
+      }
+    }
 
     const audioTrack = webcamStreamRef.current?.getAudioTracks()[0];
     if (audioTrack) canvasStream.addTrack(audioTrack);
@@ -296,7 +291,7 @@ function App() {
       document.exitPictureInPicture().catch(() => {});
     }
     if (pipVideoRef.current) {
-      pipVideoRef.current.srcObject = null;
+      pipVideoRef.current.srcObject?.getTracks().forEach((t) => t.stop());
       pipVideoRef.current.remove();
       pipVideoRef.current = null;
     }
@@ -308,16 +303,13 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen w-screen flex items-center justify-center bg-[#0a0a0a] bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(232,67,45,0.06)_0%,transparent_70%)]">
+    <div className="h-screen w-screen flex flex-col items-center bg-[#0a0a0a] bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(232,67,45,0.06)_0%,transparent_70%)] py-8 px-6 overflow-hidden">
       {/* hidden elements — decoders only */}
       <canvas ref={canvasRef} width={1280} height={720} className="hidden" />
-      <video ref={webcamRef} autoPlay playsInline muted className="hidden" />
-      <video ref={videoRef} autoPlay playsInline muted className="hidden" />
+      <video ref={webcamRef} autoPlay playsInline muted style={{ position: "fixed", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
+      <video ref={videoRef} autoPlay playsInline muted style={{ position: "fixed", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
 
-      <div className="w-full max-w-4xl mx-6 flex flex-col gap-6">
-        <h1>
-          MIR<span>ЯOR</span>
-        </h1>
+      <div className="w-full max-w-6xl flex flex-col gap-6 flex-1" style={{ height: "calc(100vh - 4rem)" }}>
         {/* header */}
         <div className="flex items-center justify-between">
           <div
@@ -325,7 +317,7 @@ function App() {
             style={{ fontFamily: "Syne, sans-serif" }}
           >
             <span className="w-2.5 h-2.5 rounded-full bg-[#e8432d] shadow-[0_0_12px_rgba(232,67,45,0.4)]" />
-            record
+            MIR<span style={{ color: "#e8432d" }}>Я</span>OR
           </div>
           {recording && (
             <div className="flex items-center gap-2 font-mono text-[13px] text-[#e8432d] bg-[rgba(232,67,45,0.1)] border border-[rgba(232,67,45,0.2)] px-3 py-1.5 rounded-full">
@@ -336,7 +328,7 @@ function App() {
         </div>
 
         {/* preview */}
-        <div className="w-full aspect-video rounded-2xl overflow-hidden border border-white/[0.07] bg-[#111]">
+        <div className="w-full flex-1 rounded-2xl overflow-hidden border border-white/[0.07] bg-[#111] min-h-0">
           {ready ? (
             <video
               ref={previewRef}
