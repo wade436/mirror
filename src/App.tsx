@@ -291,7 +291,7 @@ function App() {
       document.exitPictureInPicture().catch(() => {});
     }
     if (pipVideoRef.current) {
-      pipVideoRef.current.srcObject?.getTracks().forEach((t) => t.stop());
+      (pipVideoRef.current.srcObject as MediaStream)?.getTracks().forEach((t: MediaStreamTrack) => t.stop());
       pipVideoRef.current.remove();
       pipVideoRef.current = null;
     }
